@@ -2,7 +2,8 @@ import Foundation
 
 /// Wire format for a distributed method call sent from client to server.
 public struct CallEnvelope: Codable, Sendable {
-    /// Protocol version of the sender (hash of MassiveParts source at build time).
+    /// Version of the actor protocol the sender was built against. Opaque to
+    /// MassiveParts — callers pick the meaning (see `MassiveActorSystem.init`).
     public let protocolVersion: String
 
     /// Unique identifier for this call, used to match request to response.
@@ -17,8 +18,8 @@ public struct CallEnvelope: Codable, Sendable {
     /// JSON-encoded arguments, one Data per argument in declaration order.
     public let arguments: [Data]
 
-    public init(callID: UUID, actorID: MassiveActorID, target: String, arguments: [Data]) {
-        self.protocolVersion = massivePartsProtocolVersion
+    public init(protocolVersion: String, callID: UUID, actorID: MassiveActorID, target: String, arguments: [Data]) {
+        self.protocolVersion = protocolVersion
         self.callID = callID
         self.actorID = actorID
         self.target = target

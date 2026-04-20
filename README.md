@@ -17,9 +17,8 @@ and its CLI/IDE clients.
   XPC connection.
 - `ObservableState` — `@propertyWrapper` for exposing server-side state that
   clients can subscribe to as an `AsyncSequence`.
-- A build-tool plugin that hashes the module's sources and emits
-  `massivePartsProtocolVersion` — used to reject client/server mismatches
-  at handshake time.
+- Protocol version enforcement — `MassiveActorSystem` accepts a caller-supplied
+  version string at init and rejects mismatched clients at handshake time.
 
 ## Requirements
 

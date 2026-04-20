@@ -11,13 +11,8 @@ let package = Package(
         .library(name: "MassiveParts", targets: ["MassiveParts"]),
     ],
     targets: [
-        .plugin(
-            name: "GenerateProtocolVersion",
-            capability: .buildTool()
-        ),
         .target(
-            name: "MassiveParts",
-            plugins: ["GenerateProtocolVersion"]
+            name: "MassiveParts"
         ),
     ]
 )

@@ -16,6 +16,7 @@ public final class MassiveActorSystem: DistributedActorSystem, @unchecked Sendab
 
     private let lock = OSAllocatedUnfairLock(initialState: State())
     private let transport: (any MassiveTransportClient)?
+    private let protocolVersion: String
     private let logger = Logger(subsystem: "massive-parts", category: "actor-system")
 
     /// Pending stream endpoint for the next `remoteCall` (client side).
@@ -28,13 +29,26 @@ public final class MassiveActorSystem: DistributedActorSystem, @unchecked Sendab
     }
 
     /// Creates a server-side (or in-process) actor system with no outbound transport.
-    public init() {
+    ///
+    /// `protocolVersion` is echoed in every envelope and compared on the server
+    /// side — a mismatch rejects the call before dispatch. Defaults to the hash
+    /// of the MassiveParts source, which detects wire-format drift. Consumers
+    /// with additional contract surface (distributed-actor protocols, envelope
+    /// payload types) should compose their own string that combines this hash
+    /// with a hash of that surface.
+    public init(protocolVersion: String) {
         self.transport = nil
+        self.protocolVersion = protocolVersion
     }
 
     /// Creates a client-side actor system with a transport for remote calls.
-    public init(transport: any MassiveTransportClient) {
+    /// See ``init(protocolVersion:)`` for the meaning of `protocolVersion`.
+    public init(
+        transport: any MassiveTransportClient,
+        protocolVersion: String
+    ) {
         self.transport = transport
+        self.protocolVersion = protocolVersion
     }
 
     // MARK: - Well-Known ID Registration
@@ -116,6 +130,7 @@ public final class MassiveActorSystem: DistributedActorSystem, @unchecked Sendab
         }
 
         let envelope = CallEnvelope(
+            protocolVersion: protocolVersion,
             callID: UUID(),
             actorID: actor.id,
             target: target.identifier,
@@ -151,6 +166,7 @@ public final class MassiveActorSystem: DistributedActorSystem, @unchecked Sendab
         }
 
         let envelope = CallEnvelope(
+            protocolVersion: protocolVersion,
             callID: UUID(),
             actorID: actor.id,
             target: target.identifier,
@@ -185,11 +201,11 @@ public final class MassiveActorSystem: DistributedActorSystem, @unchecked Sendab
             return (try? encoder.encode(result)) ?? Data()
         }
 
-        // Reject clients built against a different version of MassiveParts.
-        guard envelope.protocolVersion == massivePartsProtocolVersion else {
+        // Reject clients built against a different contract version.
+        guard envelope.protocolVersion == protocolVersion else {
             let result = ResultEnvelope.failure(
                 callID: envelope.callID,
-                error: "Protocol version mismatch: client=\(envelope.protocolVersion) server=\(massivePartsProtocolVersion). Restart the agent."
+                error: "Protocol version mismatch: client=\(envelope.protocolVersion) server=\(protocolVersion). Restart the agent."
             )
             return (try? encoder.encode(result)) ?? Data()
         }
